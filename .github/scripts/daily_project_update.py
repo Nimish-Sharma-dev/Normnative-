@@ -31,6 +31,12 @@ def harden_incident_file_access(source: str) -> str:
     )
     source = replace_once(
         source,
+        "import os\n",
+        "import os\nfrom pathlib import Path\n",
+        "pathlib import",
+    )
+    source = replace_once(
+        source,
         "OUTPUT_DIR = os.getenv(\"OUTPUT_DIR\", os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"..\", \"..\", \"output\", \"incidents\"))\n",
         "OUTPUT_DIR = Path(os.getenv(\"OUTPUT_DIR\", os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"..\", \"..\", \"output\", \"incidents\"))).resolve()\n\n\ndef _incident_file_path(incident_id: str) -> Path | None:\n    \"\"\"Resolve an incident file only when it stays inside OUTPUT_DIR.\"\"\"\n    root = OUTPUT_DIR.resolve()\n    candidate = (root / f\"{incident_id}.json\").resolve()\n    return candidate if candidate.is_relative_to(root) else None\n",
         "incident output path configuration",
