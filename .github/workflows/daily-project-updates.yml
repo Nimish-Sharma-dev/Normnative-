@@ -1,0 +1,42 @@
+name: Daily queued project updates
+
+on:
+  schedule:
+    # 10:17 Asia/Kolkata (04:47 UTC), December 19–21.
+    - cron: "47 4 19-21 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-queued-project-updates
+  cancel-in-progress: false
+
+jobs:
+  apply-queued-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch for the update script
+        uses: actions/checkout@v7
+
+      - name: Check out the project branch
+        uses: actions/checkout@v7
+        with:
+          ref: fixing_dashboard_and_pipline_errors
+          path: target
+
+      - name: Apply the queued update for today
+        id: apply
+        run: python .github/scripts/daily_project_update.py --repo target
+
+      - name: Commit and push the update
+        if: steps.apply.outputs.subject != ''
+        env:
+          COMMIT_SUBJECT: ${{ steps.apply.outputs.subject }}
+        run: |
+          git -C target config user.name "github-actions[bot]"
+          git -C target config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C target add -- src/dashboard_api/api/main.py
+          git -C target commit -m "$COMMIT_SUBJECT"
+          git -C target push origin HEAD:fixing_dashboard_and_pipline_errors
